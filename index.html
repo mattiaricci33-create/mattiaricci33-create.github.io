@@ -369,7 +369,7 @@ function buildInv(opsT,strT,prT,today){
  return {ops,list,cats,color,notes,m0,N,today,first};
 }
 const addMonths=(d,n)=>{const y=Math.floor(d/10000),m=Math.floor(d/100)%100-1+n,x=new Date(y,m+1,0),g=Math.min(d%100,x.getDate());return x.getFullYear()*10000+(x.getMonth()+1)*100+g;};
-/* Rendimento ponderato nel tempo: ogni mese guadagno / (valore iniziale + acquisti), poi si compone. */
+/* Rendimento = valore / versato - 1. In un periodo: guadagno / (valore iniziale + versamenti netti del periodo). */
 function calcInv(I,sel,per,cu){
  const N=I.N,S=I.list.filter(s=>sel.includes(s.asset)),to=per==='custom'?cu.b:I.today;
  const from=per==='ytd'?(Math.floor(I.today/10000)-1)*10000+1231:per==='y1'?addMonths(I.today,-12):per==='m6'?addMonths(I.today,-6):per==='custom'?cu.a:0;
@@ -378,11 +378,11 @@ function calcInv(I,sel,per,cu){
  const tot=(f,m)=>S.reduce((a,s)=>a+f(s,m),0);
  const j=per==='max'?-1:Math.max(-1,snap(from)),e=Math.max(mOf(to)-I.m0>=N-1?N-1:snap(to),j+1);
  let h0=0;while(h0<N&&!(tot(base,h0)>0))h0++;
- const s0=Math.max(h0,j),empty=h0>e||e<0,R=[],P=[],G=[];let c=1,g=0,acc=0;
+ const s0=Math.max(h0,j),empty=h0>e||e<0,R=[],P=[],G=[];let c=0,g=0,acc=0,put=j>=0?S.reduce((a,s)=>a+(s.V[j]||0),0):0;
  if(!empty){for(let m=0;m<s0;m++)acc+=tot(gain,m);
-  for(let m=s0;m<=e;m++){const x=tot(gain,m),b=tot(base,m),v=S.reduce((a,s)=>a+s.V[m],0);acc+=x;if(m>j){if(b>1)c*=1+x/b;g+=x;}R.push((c-1)*100);P.push(v);G.push(v-acc);}}
- const part=ss=>{let k=1,t=0;for(let m=Math.max(0,j+1);m<=e;m++){const x=ss.reduce((a,s)=>a+gain(s,m),0),b=ss.reduce((a,s)=>a+base(s,m),0);t+=x;if(b>1)k*=1+x/b;}return {v:ss.reduce((a,s)=>a+s.V[e],0),g:t,r:(k-1)*100};};
- return {S,from,to,j,e,h0,s0,empty,R,P,G,g,r:R.at(-1)||0,part,n:e-Math.max(j,h0-1)};
+  for(let m=s0;m<=e;m++){const x=tot(gain,m),v=S.reduce((a,s)=>a+s.V[m],0);acc+=x;if(m>j){g+=x;put-=S.reduce((a,s)=>a+s.E[m],0);if(put>1)c=g/put;}R.push(c*100);P.push(v);G.push(v-acc);}}
+ const part=ss=>{let k=0,t=0,put=j>=0?ss.reduce((a,s)=>a+(s.V[j]||0),0):0;for(let m=Math.max(0,j+1);m<=e;m++)for(const s of ss){t+=gain(s,m);put-=s.E[m];}if(put>1)k=t/put;return {v:ss.reduce((a,s)=>a+s.V[e],0),g:t,r:k*100};};
+ return {S,from,to,j,e,h0,s0,empty,R,P,G,g,r:R.at(-1)||0,part};
 }
 
 /* ---- Calcoli ---- */
@@ -474,7 +474,7 @@ function investimenti(){
 function ichart(X){
  const isV=iView==='val',{R,P,G,s0,empty}=X,A=isV?P:R,n=A.length,W=($('isvg').clientWidth||326),pw=W-44;
  $('ct').textContent=isV?'Andamento (€)':'Rendimento cumulato';
- $('cl').innerHTML=isV?'<span><i style="width:14px;border-top:3px solid #1D4ED8"></i>Valore</span><span><i style="width:14px;border-top:2px dashed #6B7280"></i>Versato</span>':!empty&&X.n>=12?`<span>Media annua <b style="color:var(--ink)">${pc((Math.pow(1+X.r/100,12/X.n)-1)*100,1)}</b></span>`:'';
+ $('cl').innerHTML=isV?'<span><i style="width:14px;border-top:3px solid #1D4ED8"></i>Valore</span><span><i style="width:14px;border-top:2px dashed #6B7280"></i>Versato</span>':'';
  const tip=$('tip'),rg=$('irng');rg.style.width=pw+16+'px';rg.max=Math.max(0,n-1);rg.disabled=empty;
  if(empty){tip.className='tip';tip.textContent='Nessun investimento nel periodo scelto';$('isvg').innerHTML='';return;}
  const z=isV?P.concat(G):R.concat(0),mn=Math.min(...z),mx=Math.max(...z);let lo=0,st=1;
