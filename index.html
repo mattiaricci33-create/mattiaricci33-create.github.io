@@ -80,6 +80,10 @@ dialog{border:0;padding:0;color:var(--ink);background:var(--card)}dialog::backdr
 .ddp{position:absolute;left:0;right:0;top:54px;background:var(--card);border:1px solid #D1D5DB;border-radius:16px;padding:6px;box-shadow:0 12px 28px rgba(17,24,39,.16)}
 .ddp button{width:100%;height:48px;border:0;border-radius:10px;background:none;padding:0 10px;font-weight:500;display:flex;align-items:center;gap:12px;text-align:left}.ddp button:first-child{font-weight:700}
 .ck{width:22px;height:22px;flex:none;border-radius:6px;border:2px solid #6B7280;color:#fff;font-size:14px;font-weight:700;line-height:18px;text-align:center}[aria-checked=true] .ck{background:var(--link);border-color:var(--link)}
+.seg.three{grid-template-columns:repeat(3,minmax(0,1fr));gap:3px;margin:12px 0 6px}.seg.three button{height:40px;padding:0}
+.cv{display:block;width:100%;margin-top:4px;padding:8px 0;border:0;background:none;text-align:left}.cv>span{display:flex;align-items:baseline;gap:8px;font-size:14px}.cv>span i{font-style:normal;flex:1;min-width:0;font-weight:500;overflow-wrap:anywhere}.cv[aria-expanded=true]>span i{font-weight:700}.cv>span small{font-size:12px;color:var(--mut);white-space:nowrap}.cv>span b{min-width:54px;text-align:right;font-weight:600;white-space:nowrap}
+.cv>em{display:block;height:6px;margin-top:6px;border-radius:3px;background:#F3F4F6}.cv>em u{display:block;height:6px;min-width:2px;border-radius:3px;background:var(--in)}.cv .cd{display:block;margin-top:8px;padding:8px 10px;border-radius:10px;background:#F3F4F6;font-size:12px;line-height:18px;color:var(--mut)}
+#cmore{width:100%;height:44px;margin-top:4px;border:0;background:none;font-size:14px;font-weight:600;color:var(--link)}
 .g{flex:1}.seg.five{grid-template-columns:repeat(5,minmax(0,1fr));gap:3px}.seg.five button{padding:0;white-space:nowrap}
 .kp{display:grid;grid-template-columns:minmax(0,.8fr) minmax(0,1.2fr);gap:10px}.kp .card{padding:14px}.kp b{font-size:22px;font-weight:700;letter-spacing:-.02em;white-space:nowrap}.kp p{font-size:12px;margin-top:4px}
 .kr{display:flex;align-items:baseline;gap:2px 8px;flex-wrap:wrap}.kr span{font-size:13px;font-weight:600;white-space:nowrap}
@@ -159,6 +163,9 @@ dialog{border:0;padding:0;color:var(--ink);background:var(--card)}dialog::backdr
 <div class="ch"><svg id="isvg" width="100%" height="174" role="img" aria-label="Andamento degli investimenti mese per mese"></svg><button id="ihit" aria-label="Tocca un mese per vederne i valori, ritoccalo per chiudere. Da tastiera usa le frecce."></button><div aria-live="polite"><div id="tip" hidden></div></div><p id="inone" hidden>Nessun investimento nel periodo scelto</p></div></section>
 <section class="card" id="ripc"><h2>Ripartizione</h2><div class="rb" id="rb"></div><div id="rl"></div></section>
 <section class="card"><h2>Strumenti</h2><div id="il"></div></section>
+<section class="card" id="comp" style="padding-bottom:6px" hidden><div class="row"><h2>Dentro i tuoi ETF</h2><span class="mut" id="cdt" style="font-size:12px"></span></div>
+<div id="cbody"><div class="seg three" role="group" aria-label="Cosa mostrare"><button data-ct="paese">Paesi</button><button data-ct="settore">Settori</button><button data-ct="azienda">Aziende</button></div><div id="clist"></div><button id="cmore"></button></div>
+<p class="mut" id="cnote" style="font-size:12px;margin:4px 0 10px" hidden></p></section>
 </div>
 </main>
 
@@ -318,12 +325,24 @@ async function loadInv(tabs){
   if(miss.length)throw Error('Nel foglio manca la linguetta '+miss.join(', ')+'.');
   const q=real.map(t=>'ranges='+encodeURIComponent("'"+t.replace(/'/g,"''")+"'")).join('&');
   const v=(await api('/values:batchGet?'+q+'&valueRenderOption=UNFORMATTED_VALUE&dateTimeRenderOption=SERIAL_NUMBER')).valueRanges.map(x=>x.values||[]);
+  const ct=tabs.find(t=>norm(t)==='composizione');let comp={};
+  if(ct)try{comp=readComp((await api('/values/'+encodeURIComponent("'"+ct.replace(/'/g,"''")+"'")+'?valueRenderOption=UNFORMATTED_VALUE&dateTimeRenderOption=SERIAL_NUMBER')).values||[]);}catch(e){if(!getToken())throw e;}
   const t=new Date();
-  return buildInv(table(v[0],['data operazione','tipo operazione','isin','quantità','importo euro'],real[0]),table(v[1],['strumento','isin','asset'],real[1]),table(v[2],['data','strumento','prezzo'],real[2]),t.getFullYear()*10000+(t.getMonth()+1)*100+t.getDate());
+  const I=buildInv(table(v[0],['data operazione','tipo operazione','isin','quantità','importo euro'],real[0]),table(v[1],['strumento','isin','asset'],real[1]),table(v[2],['data','strumento','prezzo'],real[2]),t.getFullYear()*10000+(t.getMonth()+1)*100+t.getDate());
+  I.comp=comp;return I;
  }catch(e){if(!getToken())throw e;return {err:e.message};}
 }
 /* Per ogni strumento e mese: V valore, E somma dei movimenti in euro, B acquisti.
    Guadagno del mese = variazione di valore + movimenti (acquisti e costi negativi, vendite e cedole positive). */
+/* Linguetta Composizione: Data, Strumento, Tipo, Voce, Peso, Origine. L'intestazione puo' mancare. */
+function readComp(rows){
+ const H=(rows[0]||[]).map(norm),c=['data','strumento','tipo','voce','peso'].map((n,i)=>H.includes(n)?H.indexOf(n):i),C={};
+ for(const x of rows){const dd=day(x[c[0]]),n=norm(x[c[1]]),t=norm(x[c[2]]),v=String(x[c[3]]??'').trim(),p=x[c[4]];
+  if(!dd||!n||!v||typeof p!=='number'||!(p>0)||!['paese','settore','azienda'].includes(t))continue;
+  const d=iso(dd),F=C[n]??={d:0,paese:{},settore:{},azienda:{}},k=norm(v),o=F[t][k];
+  if(!o||o.d<=d)F[t][k]={v,p,d};F.d=Math.max(F.d,d);}
+ return C;
+}
 function buildInv(opsT,strT,prT,today){
  const notes=[],info={},byName={};
  for(const g of strT){const isin=String(g('isin')??'').trim().toUpperCase(),name=String(g('strumento')??'').trim();if(!isin||!name)continue;
@@ -480,6 +499,7 @@ function investimenti(){
  $('rl').innerHTML=rows.map(x=>`<div class="rr"><i class="sw" style="background:${I.color[x.c]}"></i><span class="g">${esc(x.c)} <span class="mut">${Math.round(x.v/val*100)}%</span></span><b>${eur0(x.v)}</b><em style="color:${gcol(x.r)}">${pc(x.r,1)}</em></div>`).join('');
  const it=empty?[]:X.S.filter(s=>s.Q[e]>0).map(s=>({s,...X.part([s])})).sort((a,b)=>on.indexOf(a.s.asset)-on.indexOf(b.s.asset)||b.v-a.v);
  $('il').innerHTML=it.map(({s,v,g})=>`<div class="st"><i style="background:${I.color[s.asset]}"></i><div class="g"><b>${esc(s.name)}</b><small>${s.bond?'€ '+nf(s.Q[e],2)+' nominali':norm(s.asset)==='crypto'?nf(s.Q[e],6):nf(s.Q[e],3)+' quote'}</small></div><div class="rt"><b>${eur0(v)}</b><small style="color:${gcol(g)};font-weight:600">${signed(g,eur0)}</small></div></div>`).join('')||'<p class="empty">Nessuno strumento nel periodo scelto</p>';
+ composizione(X,on);
 }
 let iG={n:0,pw:1,at:0};
 function ichart(X){
@@ -505,6 +525,26 @@ function ichart(X){
  const px=x(at),dx=px<=pw/2||px<150&&px+10<=W-142;
  tip.style.left=(dx?Math.min(W-142,Math.max(pw-146,px+12)):Math.max(-12,Math.min(0,px-162)))+'px';
  tip.innerHTML=`<b>${mLab(s0+at)}</b><span>Versato<b>${eur0(G[at])}</b></span><span>Valore<b>${eur0(P[at])}</b></span><span>Rendimento<b style="color:${R[at]<0?'#FCA5A5':'#6EE7B7'}">${pc(R[at],2)}</b></span>`;
+}
+let cTab='paese',cFull=false,cPick=null;
+const dShort=d=>d%100+' '+MN[Math.floor(d/100)%100-1].slice(0,3).toLowerCase()+' '+Math.floor(d/10000);
+/* Peso di ogni voce = somma, per ogni ETF, di (peso nel fondo x valore dell'ETF) / valore totale */
+function composizione(X,on){
+ const eq=on.length===1&&norm(on[0])==='etf azionari'&&!X.empty,own=eq?X.S.filter(s=>s.V[X.e]>.5):[];
+ $('comp').hidden=!own.length;if(!own.length)return;
+ const has=own.filter(s=>Object.keys(INV.comp[norm(s.name)]?.[cTab]||{}).length),no=own.filter(s=>!has.includes(s)),F=s=>INV.comp[norm(s.name)];
+ $('cbody').hidden=!own.some(s=>F(s));document.querySelectorAll('[data-ct]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.ct===cTab));
+ const ds=[...new Set(has.map(s=>F(s).d))];$('cdt').textContent=ds.length===1?'Dati al '+dShort(ds[0]):'';
+ const note=[ds.length>1?'Dati: '+has.map(s=>s.name+' al '+dShort(F(s).d)).join(', ')+'.':'',no.length?'Manca la composizione di '+no.map(s=>s.name).join(', ')+': caricala dal menu Finanze del foglio.'+(has.length?' Le percentuali riguardano solo gli altri ETF.':''):''].filter(Boolean).join(' ');
+ $('cnote').textContent=note;$('cnote').hidden=!note;
+ const tot=has.reduce((a,s)=>a+s.V[X.e],0),M={};
+ for(const s of has)for(const [k,o] of Object.entries(F(s)[cTab])){if(k==='non classificato')continue;const m=M[k]??={k,v:o.v,e:0,top:0,by:{}},e=o.p*s.V[X.e];m.e+=e;m.by[s.isin]={e,p:o.p};if(e>m.top){m.top=e;m.v=o.v;}}
+ let L=Object.values(M).sort((a,b)=>b.e-a.e);const az=cTab==='azienda';if(az)L=L.slice(0,10);
+ $('cmore').hidden=L.length<=5;$('cmore').textContent=cFull?'Mostra meno':{paese:'Mostra tutti i paesi',settore:'Mostra tutti i settori',azienda:'Mostra le prime '+L.length}[cTab];
+ const vis=cFull?L:L.slice(0,5),rest=tot-vis.reduce((a,m)=>a+m.e,0),max=L[0]?.e||1,per=x=>x>0&&x<.0005?'<0,1%':(x*100).toFixed(1).replace('.',',')+'%';
+ const row=(k,v,e,d,grey)=>{const open=cPick===k;return `<button class="cv" data-cv="${esc(k)}" aria-expanded="${open}"><span><i>${esc(v)}</i><small>${eur0(e)}</small><b>${per(e/tot)}</b></span><em><u style="width:${Math.min(100,e/max*100).toFixed(1)}%${grey?';background:#9CA3AF':''}"></u></em>${open?`<span class="cd">${d()}</span>`:''}</button>`;};
+ $('clist').innerHTML=vis.map(m=>row(m.k,m.v,m.e,()=>has.map(s=>{const b=m.by[s.isin],n=Object.keys(F(s)[cTab]).length;return esc(s.name)+': '+(b?eur0(b.e)+' ('+per(b.p)+' del fondo)':az&&n>=200?'non tra le prime '+n:'assente');}).join('<br>'))).join('')
+  +(!az&&rest/tot>=.0005?row('*',cFull?'Altri':cTab==='paese'?'Altri paesi':'Altri settori',rest,()=>cFull?'Liquidità del fondo e titoli non classificati':'Premi "'+$('cmore').textContent+'" per vederli',true):'');
 }
 const KIND={Tutte:()=>true,Acquisti:o=>/^acquist|^sottoscriz/i.test(o.t),Vendite:o=>/^vendit|^rimborso/i.test(o.t),'Cedole e dividendi':o=>/cedol|dividend|provent|interess/i.test(o.t),Costi:o=>/commission|tass|impost|ritenut|bollo/i.test(o.t),Bonifici:o=>/bonific|preliev|conferiment/i.test(o.t)};
 let oKind='Tutte',oShown=100;
@@ -560,6 +600,9 @@ document.addEventListener('click',e=>{
  else if(d.per==='custom'){K={a:iCu?.a||null,b:iCu?.b||null,f:'a',m:mOf(iCu?.a||INV.today)};calendar();$('cal').showModal();}
  else if(d.per){iPer=d.per;iAt=null;investimenti();}
  else if(d.vw){iView=d.vw;investimenti();}
+ else if(d.ct){cTab=d.ct;cPick=null;cFull=false;investimenti();}
+ else if(d.cv){cPick=cPick===d.cv?null:d.cv;investimenti();$('clist').querySelector(`[data-cv="${CSS.escape(d.cv)}"]`)?.focus({preventScroll:true});}
+ else if(b.id==='cmore'){cFull=!cFull;cPick=null;investimenti();if(!cFull)$('comp').scrollIntoView({block:'nearest'});}
  else if(d.cm){K.m+=+d.cm;calendar();}
  else if(b.id==='fA'||b.id==='fB'){K.f=b.id==='fA'?'a':'b';calendar();}
  else if(d.d){const x=+d.d;if(K.f==='a'){K.a=x;if(K.b&&K.b<=x)K.b=null;K.f='b';}else if(K.a&&x<=K.a){K.a=x;K.b=null;}else{K.b=x;if(!K.a)K.f='a';}calendar();}
