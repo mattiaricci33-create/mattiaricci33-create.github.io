@@ -45,6 +45,11 @@ svg{display:block}
 .mini{flex:none;display:flex;padding:3px;border-radius:11px;background:#E5E7EB}.mini[hidden]{display:none}.mini button{height:44px;margin:-7px 0;padding:7px 0;border:0;background:none}.mini span{display:flex;align-items:center;height:30px;padding:0 11px;border-radius:8px;font-size:12px;font-weight:600;white-space:nowrap}.mini [aria-pressed=true] span{background:#fff}
 .tk{display:block;position:relative}.tk .trk{display:block}.tk>u{position:absolute;top:-3px;width:3px;height:12px;margin-left:-1px;border-radius:2px;background:var(--ink);box-shadow:0 0 0 1.5px #fff}.sub .tk>u{height:10px}
 .cmp{display:flex;align-items:center;justify-content:space-between;margin-top:3px;font-size:12px;color:var(--mut)}.cmp q{quotes:none;padding:2px 7px;border-radius:8px;font-weight:600;white-space:nowrap;background:#F3F4F6}.cmp .up{color:#92400E;background:#FEF3C7}.cmp .dn{color:#065F46;background:#D1FAE5}
+#v-patrimonio{--pb:#1E3A5F;--pi:#14B8A6;--pc:#CBD5E1}.pcols{display:flex;margin-top:12px}.pcols button{flex:1;min-width:0;height:196px;padding:0;border:0;background:none;display:flex;flex-direction:column;align-items:center;justify-content:flex-end;font-size:11px;color:var(--mut)}.pcols .pl{height:18px;font-weight:600;color:var(--ink);white-space:nowrap}
+.pst{display:flex;flex-direction:column;justify-content:flex-end;gap:1px;width:100%;max-width:34px;border-radius:5px;overflow:hidden}.pst i{display:block}.pcols .pn{height:22px;line-height:26px}.pcols .pn.v{flex:none;height:36px;line-height:1;margin-top:5px;writing-mode:vertical-rl;transform:rotate(180deg);text-align:right}
+.pcols.on .pst{opacity:.4}.pcols.on [aria-pressed=true] .pst{opacity:1}.pcols [aria-pressed=true] .pn{font-weight:700;color:var(--ink)}
+.pdl{display:inline-block;padding:3px 8px;border-radius:8px;font-weight:600;white-space:nowrap;background:#F3F4F6}.pdl.up{color:#065F46;background:#D1FAE5}.pdl.dn{color:#92400E;background:#FEF3C7}
+.pbar{display:flex;gap:2px;height:12px;margin:12px 0 6px;border-radius:6px;overflow:hidden}.pr{display:flex;align-items:center;gap:8px;padding:9px 0;font-size:14px}.pr>span:nth-last-of-type(1){margin-left:0}.pr .nm{flex:1;min-width:0}.pr b{font-weight:600;white-space:nowrap}.pr em{font-style:normal;width:36px;text-align:right;color:var(--mut)}
 .subs{margin:10px 0 4px 5px;padding-left:13px;border-left:2px solid var(--c)}.sub{display:block;font-size:13px;padding-bottom:9px}.sub>span{display:flex;gap:8px;margin-bottom:5px}.sub>span span{flex:1;min-width:0;overflow-wrap:anywhere;color:#374151}.sub b{font-weight:600;white-space:nowrap}.sub em{font-style:normal;width:36px;text-align:right;color:var(--mut)}.sub .trk{height:4px}.sub .trk i{height:4px;background:var(--c)}
 .subs button{display:block;height:44px;border:0;background:none;padding:0;font-size:13px;font-weight:600;color:var(--link)}
 .trk{height:6px;border-radius:3px;background:#F3F4F6;overflow:hidden}.trk i{display:block;height:6px;border-radius:3px;background:var(--out)}
@@ -186,8 +191,12 @@ dialog{border:0;padding:0;color:var(--ink);background:var(--card)}dialog::backdr
 </main>
 
 <main id="v-patrimonio" hidden>
-<div class="hd"><button class="icb" data-menu="1" aria-label="Apri il menu"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"/></svg></button><h1>Patrimonio</h1></div>
-<section class="card"><p class="empty">Questa sezione è in preparazione.</p></section>
+<div class="row"><div class="hd"><button class="icb" data-menu="1" aria-label="Apri il menu"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"/></svg></button><h1 id="ptitle"></h1></div><div class="arrows" id="parr"><button class="icb" data-py="-1" aria-label="Anno precedente">‹</button><button class="icb" data-py="1" aria-label="Anno successivo">›</button></div></div>
+<div class="seg"><button data-pm="0">Anno</button><button data-pm="1">Max</button></div>
+<section class="card"><p class="mut" id="pq"></p><p class="big" id="pt"></p><p class="mut" style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-top:6px"><span class="pdl" id="pd"></span><span id="pf"></span></p></section>
+<section class="card"><h2 id="ph"></h2><div id="pcols" class="pcols"></div></section>
+<section class="card"><h2>Com'è composto</h2><div class="pbar" id="pbar" aria-hidden="true"></div><div id="pcomp"></div><p class="mut" id="pnote" style="font-size:12px;margin-top:4px" hidden></p></section>
+<section class="card"><h2>Da dove arriva la crescita</h2><p class="mut" id="pg" style="font-size:12px;margin-top:2px"></p><div class="pr"><span class="nm">Risparmi</span><b id="ps"></b></div><div class="pr"><span class="nm">Rendimento degli investimenti</span><b id="pk"></b></div></section>
 </main>
 
 <nav aria-label="Sezioni">
@@ -527,6 +536,44 @@ function ybars(){
  h+=ys.map((y,i)=>vert?(sl<11&&(n-1-i)%2?'':`<text transform="translate(${x(i)+4},158) rotate(-90)" font-size="11" fill="#4B5563">${y}</text>`):`<text x="${x(i)}" y="152" text-anchor="middle" font-size="11" fill="#4B5563">${y}</text>`).join('');
  $('line').innerHTML=h;$('ln').hidden=!run;$('ln').textContent=b+' ancora in corso.';
 }
+/* ---- Patrimonio: valori cumulati a fine mese ----
+   b = soldi in banca: entrate meno uscite di TUTTI i movimenti (anche Investimenti e Giroconto), il primo movimento e' il saldo di partenza.
+   v = valore degli strumenti, c = liquidita' nei broker (somma degli importi). k = guadagno degli investimenti: v + c meno i bonifici. */
+let pMax=false,pY=null,pSel=null;
+function patrSerie(){
+ const ix=k=>+k.slice(0,4)*12+ +k.slice(5)-1,a=ix(months[0]),t=new Date(),now=t.getFullYear()*12+t.getMonth(),oggi=mNow()+'-'+String(t.getDate()).padStart(2,'0'),z=Math.max(a,now),n=z-a+1,S=Array.from({length:n},()=>({b:0,v:0,c:0,f:0}));
+ for(const r of ALL)if(r.d<=oggi)S[ix(r.m)-a].b+=r.e-r.u;
+ const I=INV&&!INV.err?INV:null;
+ if(I)for(const o of I.ops){const m=mOf(o.d);if(m>z||o.d>I.today)continue;const x=S[Math.max(0,m-a)];x.c+=o.e;if(KIND.Bonifici(o))x.f+=o.e;}
+ let b=0,c=0,f=0;S.forEach((x,i)=>{b+=x.b;c+=x.c;f+=x.f;const m=a+i-(I?I.m0:0);x.b=b;x.c=c;x.v=I&&m>=0?I.list.reduce((q,s)=>q+(s.V[Math.min(m,I.N-1)]||0),0):0;x.t=x.b+x.v+x.c;x.k=x.v+x.c-f;});
+ const d0=ALL.at(-1).d,p=ALL.find(r=>r.d===d0),st=Math.max(0,p.e-p.u);
+ return {S,a,z,start:{t:st,k:0},I,last:ALL.find(r=>r.d<=oggi)?.d};
+}
+function patrimonio(){
+ const P=patrSerie(),{S,a,z}=P,y0=Math.floor(a/12),y1=Math.floor(z/12);pY=Math.max(y0,Math.min(y1,pY??y1));
+ const slot=pMax?Array.from({length:y1-y0+1},(_,i)=>({n:String(y0+i),m:Math.min(z,(y0+i)*12+11)})):[...'GFMAMGLASOND'].map((n,i)=>({n,m:pY*12+i})),ok=q=>q.m>=a&&q.m<=z,av=slot.map((q,i)=>ok(q)?i:-1).filter(i=>i>=0),F=av[0],L=av.at(-1);
+ if(pSel!==null&&!av.includes(pSel))pSel=null;
+ const cs=pSel??L,m=slot[cs].m,x=S[m-a],y=Math.floor(m/12),pm=y*12-1,pv=pm>=a?S[pm-a]:P.start,d=x.t-pv.t,mn=MN[m%12].toLowerCase(),A=/^a/.test(mn)?'ad ':'a ';
+ $('ptitle').textContent=pMax?(y0===y1?'Anno '+y0:'Dal '+y0+' a oggi'):'Anno '+pY;$('parr').style.visibility=pMax?'hidden':'';
+ document.querySelector('[data-py="-1"]').disabled=pY<=y0;document.querySelector('[data-py="1"]').disabled=pY>=y1;
+ document.querySelectorAll('[data-pm]').forEach(b=>b.setAttribute('aria-pressed',(b.dataset.pm==='1')===pMax));
+ $('pq').textContent='Patrimonio '+(m===z?'di oggi':pMax?'a fine '+y:A+mn+' '+y);$('pt').textContent=eur0(x.t);
+ const sg=q=>Math.abs(q)<.5?'€ 0':(q>0?'+ ':'')+eur0(q);
+ $('pd').className='pdl'+(d>=.5?' up':d<=-.5?' dn':'');$('pd').textContent=sg(d)+(pv.t>1&&Math.abs(d)>=.5?' ('+(d<0?'−':'+')+(Math.abs(d)/pv.t*100).toFixed(1).replace('.',',')+'%)':'');$('pf').textContent=pm>=a?'da fine '+(y-1):'dal saldo di partenza';
+ $('ph').textContent=pMax?'Fine di ogni anno':'Fine di ogni mese';
+ const W=$('pcols').clientWidth||326,n=slot.length,w=W/n,gap=pMax?Math.min(10,w*.22):5,vert=w<29&&pMax,H=(vert?134:150)/Math.max(1,...av.map(i=>['b','v','c'].reduce((q,k)=>q+Math.max(0,S[slot[i].m-a][k]),0))),k=q=>Math.abs(q)<999.5?String(Math.round(q)).replace('-','−'):(q/1000).toFixed(Math.abs(q)<99950?1:0).replace('.',',').replace('-','−')+'k';
+ $('pcols').className='pcols'+(pSel===null?'':' on');$('pcols').style.gap=gap+'px';
+ $('pcols').innerHTML=slot.map((q,i)=>{if(!ok(q))return `<button disabled aria-hidden="true"><span class="pn">${q.n}</span></button>`;const e=S[q.m-a],on=i===pSel,near=pSel!==null&&Math.abs(i-pSel)*w<34&&!on,lab=on||(!near&&(i===F||i===L||pMax&&w>=34)),h=c=>`<i style="height:${Math.max(0,e[c])*H}px;background:var(--p${c==='v'?'i':c})"></i>`;
+  return `<button data-ps="${i}" aria-pressed="${on}" aria-label="${pMax?'Fine '+q.n:MN[q.m%12]+' '+pY}: ${eur0(e.t)}"><span class="pl">${lab?k(e.t):''}</span><span class="pst">${h('c')+h('v')+h('b')}</span><span class="pn${vert?' v':''}">${q.n}</span></button>`;}).join('');
+ const V=[['Soldi in banca','b',x.b],['Investimenti','i',x.v],['Liquidità nei broker','c',x.c]],tp=V.reduce((q,v)=>q+Math.max(0,v[2]),0)||1;
+ $('pbar').innerHTML=V.filter(v=>v[2]>0).map(v=>`<span style="width:${v[2]/tp*100}%;background:var(--p${v[1]})"></span>`).join('');
+ $('pcomp').innerHTML=V.map(v=>`<div class="pr"><i class="sw" style="background:var(--p${v[1]})"></i><span class="nm">${v[0]}</span><b>${eur0(v[2])}</b><em>${x.t>1?Math.round(v[2]/x.t*100)+'%':''}</em></div>`).join('');
+ const it=q=>new Date(q+'T12:00').toLocaleDateString('it-IT',{day:'numeric',month:'long',year:'numeric'}),nt=[];
+ if(m===z&&P.last&&P.last.slice(0,7)<mNow())nt.push('Ultimo movimento in banca: '+it(P.last)+'.');
+ if(!P.I)nt.push('Investimenti non letti: il totale comprende solo i soldi in banca.');else if(x.c<-1)nt.push('Liquidità negativa: nella linguetta Investimenti manca qualche bonifico verso il broker.');
+ $('pnote').textContent=nt.join(' ');$('pnote').hidden=!nt.length;
+ const g=x.k-pv.k;$('pg').textContent=pMax?'Nel '+y+(m===z?', fino a oggi':''):(pm>=a?'Da inizio '+y:'Dal saldo di partenza')+(m===z?' a oggi':' '+A+mn);$('ps').textContent=sg(d-g);$('pk').textContent=sg(g);
+}
 function impostazioni(){$('s-foglio').textContent=title+' · '+tab;$('s-n').textContent=grp(String(ALL.length))+(bad?' ('+bad+' non letti)':'');$('s-t').textContent=updated.toLocaleString('it-IT',{dateStyle:'short',timeStyle:'short'});$('giro').checked=exGiro;$('s-nota').hidden=!INV?.notes?.length;$('s-avv').textContent=(INV?.notes||[]).join(' ');$('s-inv').textContent=INV?.err?'Non lette':INV?grp(String(INV.ops.length)):'';}
 
 let iSel=null,iPer='max',iCu=null,iView='val',iAt=null,K=null;
@@ -637,7 +684,7 @@ $('tip').onclick=()=>pick(null);
 $('calok').onclick=()=>{iCu={a:K.a,b:K.b};iPer='custom';iAt=null;$('cal').close();investimenti();};
 
 /* ---- Eventi ---- */
-const V={home,movimenti:list,andamento,investimenti,operazioni,patrimonio(){},impostazioni};
+const V={home,movimenti:list,andamento,investimenti,operazioni,patrimonio,impostazioni};
 const cur=()=>{const h=location.hash.slice(1);return Object.hasOwn(V,h)?h:'home';};
 function draw(){document.querySelectorAll('[data-i]').forEach(b=>b.setAttribute('aria-pressed',(b.dataset.i==='1')===conInv));if(ALL.length)V[cur()]();}
 function route(){if(!ALL.length)return;const c=cur();for(const k in V)$('v-'+k).hidden=k!==c;document.querySelectorAll('nav a').forEach(a=>a.setAttribute('aria-current',a.getAttribute('href')==='#'+(c==='operazioni'?'investimenti':c)?'page':'false'));draw();scrollTo(0,0);}
@@ -665,6 +712,9 @@ document.addEventListener('click',e=>{
  else if(d.d){const x=+d.d;if(K.f==='a'){K.a=x;if(K.b&&K.b<=x)K.b=null;K.f='b';}else if(K.a&&x<=K.a){K.a=x;K.b=null;}else{K.b=x;if(!K.a)K.f='a';}calendar();}
  else if(d.m){mi+=+d.m;home();}
  else if(d.p){period=d.p;lAll=false;andamento();}
+ else if(d.pm){pMax=d.pm==='1';pSel=null;patrimonio();}
+ else if(d.py){pY+=+d.py;pSel=null;patrimonio();}
+ else if(d.ps){pSel=pSel===+d.ps?null:+d.ps;patrimonio();$('pcols').querySelector(`[data-ps="${d.ps}"]`)?.focus({preventScroll:true});}
  else if(d.md){medOn=d.md==='1';andamento();}
  else if(b.id==='lmore'){lAll=!lAll;andamento();if(!lAll)$('leg').scrollIntoView({block:'nearest'});}
  else if(d.a){
