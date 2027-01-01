@@ -110,26 +110,37 @@ dialog{border:0;padding:0;color:var(--ink);background:var(--card)}dialog::backdr
 .cf{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:14px}.cf .fd{height:56px;border:2px solid var(--line);border-radius:14px;background:none;padding:0 12px;text-align:left}.cf .fd[aria-pressed=true]{border-color:var(--link)}.fd small{display:block;font-size:12px;color:var(--mut)}.fd b{font-weight:600}
 .cg{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));row-gap:2px;margin-top:8px;text-align:center}.cg span{font-size:12px;font-weight:600;color:var(--mut)}.cg button{height:44px;border:0;padding:0;background:none;border-radius:12px;font-weight:500}
 .cg .mid{background:#DBEAFE;border-radius:0}.cg .a,.cg .b{background:var(--link);color:#fff;font-weight:700}.cg .a.rng{border-radius:12px 0 0 12px}.cg .b.rng{border-radius:0 12px 12px 0}
+/* Profili: P = Personale (versione 1.0), J = Cointestato, I = Insieme. .po solo Personale, .jo solo gli altri due, .io solo Insieme, .ni non in Insieme. */
+#shell:not([data-prof=P]) :is(.po,.inv),#shell[data-prof=P] .jo,#shell:not([data-prof=I]) .io,#shell[data-prof=I] .ni{display:none!important}
+#shell:not([data-prof=P]) nav{grid-template-columns:repeat(3,minmax(0,1fr))}
+#shell:not([data-prof=P]) .hd h1{line-height:27px}#shell:not([data-prof=P]) .hd h1::after{content:"Cointestato";display:block;font-size:13px;line-height:18px;font-weight:600;letter-spacing:0;color:var(--link)}#shell[data-prof=I] .hd h1::after{content:"Insieme"}
+.two2{display:flex!important}.two2 i{flex:none;border-radius:0!important}.two2 i+i{opacity:.45}
+#prof{width:100%;max-width:480px;margin:auto auto 0;border-radius:24px 24px 0 0}#prof>div{padding:10px 12px calc(20px + env(safe-area-inset-bottom))}#prof h2{margin:0 8px 8px;font-size:18px;font-weight:700}#prof .gr{width:40px;height:4px;margin:0 auto 14px;border-radius:2px;background:#D1D5DB}
+.pf{width:100%;min-height:68px;border:0;border-radius:14px;background:none;padding:0 8px;display:flex;align-items:center;gap:12px;text-align:left}.pf:disabled{opacity:1}.pf i{flex:none;width:46px;height:46px;border-radius:50%;display:grid;place-items:center}.pf .g b{display:block;font-size:16px;font-weight:600}.pf .g small{display:block;margin-top:2px;font-size:13px;color:var(--mut)}.pf u{flex:none;width:24px;height:24px;border-radius:50%;border:2px solid #9CA3AF;color:#fff;font-size:13px;line-height:20px;font-weight:700;text-align:center;text-decoration:none}.pf[aria-pressed=true] u{background:var(--link);border-color:var(--link)}
+#pform{padding:0 8px}#pform p{margin-bottom:12px;line-height:1.45}#jurl,.lk{width:100%;height:48px;padding:0 14px;border:1px solid #9CA3AF;border-radius:14px;font:inherit;font-size:16px;color:var(--ink);background:var(--card)}#perr{margin:0 8px 12px}
 </style>
 </head>
 <body>
 <div class="app">
 <main id="login">
 <h1>Le mie finanze</h1>
-<p class="mut" style="font-size:15px">Accedi con il tuo account Google per leggere i movimenti dal tuo foglio.</p>
+<p class="mut" id="ltxt" style="font-size:15px">Accedi con il tuo account Google per leggere i movimenti dal tuo foglio.</p>
 <div class="err" id="lerr" role="alert" hidden></div>
+<div id="lform" hidden style="display:flex;flex-direction:column;gap:12px"><input class="lk" id="purl" type="url" inputmode="url" autocomplete="off" placeholder="https://docs.google.com/spreadsheets/d/…" aria-label="Link del tuo foglio"><button class="btn" id="pok">Collega il foglio</button></div>
 <button class="btn" id="signin">Accedi con Google</button>
+<button class="btn sec" id="pchg" hidden>Cambia foglio</button>
 </main>
 
-<div id="shell" hidden>
+<div id="shell" data-prof="P" hidden>
 <main id="v-home">
 <div class="row"><div class="hd"><button class="icb" data-menu="1" aria-label="Apri il menu"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"/></svg></button><h1 id="mese"></h1></div>
 <div class="arrows"><button class="icb" data-m="-1" aria-label="Mese precedente">‹</button><button class="icb" data-m="1" aria-label="Mese successivo">›</button></div></div>
 <div class="err" id="warn" hidden></div>
 <div class="seg inv" role="group" aria-label="Investimenti nei totali"><button data-i="0">Spese effettive</button><button data-i="1">Con investimenti</button></div>
-<section class="card"><p class="mut">Saldo del mese</p><p class="big" id="saldo"></p>
+<section class="card io" id="hx"></section>
+<section class="card ni"><p class="mut">Saldo del mese</p><p class="big" id="saldo"></p>
 <div class="two"><div class="ti i">Entrate<b id="ent"></b></div><div class="ti o">Uscite<b id="usc"></b></div></div></section>
-<section class="card"><div class="row"><h2>Ultimi 6 mesi</h2><div class="lg"><span><i class="sw" style="background:var(--in)"></i>Entrate</span><span><i class="sw" style="background:var(--out)"></i>Uscite</span></div></div>
+<section class="card"><div class="row"><h2>Ultimi 6 mesi</h2><div class="lg io"><span><i class="sw" style="background:var(--out)"></i>Tuo</span><span><i class="sw" style="background:var(--out);opacity:.45"></i>Cointestato</span></div><div class="lg ni"><span><i class="sw" style="background:var(--in)"></i>Entrate</span><span><i class="sw" style="background:var(--out)"></i>Uscite</span></div></div>
 <svg id="bars" width="100%" height="172" role="img" aria-label="Entrate, uscite e differenza degli ultimi sei mesi" style="margin-top:8px"></svg></section>
 <section class="card"><div class="row"><h2>Dove vanno i soldi</h2><a href="#andamento">Vedi tutte</a></div><div id="cats"></div></section>
 </main>
@@ -146,9 +157,10 @@ dialog{border:0;padding:0;color:var(--ink);background:var(--card)}dialog::backdr
 <div class="row"><div class="hd"><button class="icb" data-menu="1" aria-label="Apri il menu"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"/></svg></button><h1 id="atitle"></h1></div><div class="arrows"><button class="icb" data-a="-1" aria-label="Periodo precedente">‹</button><button class="icb" data-a="1" aria-label="Periodo successivo">›</button></div></div>
 <div class="seg" style="grid-template-columns:repeat(3,minmax(0,1fr))"><button data-p="mese">Mese</button><button data-p="anno">Anno</button><button data-p="max">Max</button></div>
 <div class="seg inv" role="group" aria-label="Investimenti nei totali"><button data-i="0">Spese effettive</button><button data-i="1">Con investimenti</button></div>
-<section class="card"><p class="mut" id="al"></p><div style="display:flex;align-items:baseline;gap:10px;flex-wrap:wrap"><p class="big" id="ar"></p><span id="ap" class="mut"></span></div>
+<section class="card io" id="ax"></section>
+<section class="card ni"><p class="mut" id="al"></p><div style="display:flex;align-items:baseline;gap:10px;flex-wrap:wrap"><p class="big" id="ar"></p><span id="ap" class="mut"></span></div>
 <div class="two"><div class="ti i">Entrate<b id="ae"></b></div><div class="ti o">Uscite<b id="au"></b></div></div></section>
-<section class="card" id="lcard"><h2 id="lt"></h2><div class="lw"><svg id="line" width="100%" height="160" role="img" aria-label="Risparmio accumulato mese per mese"></svg><div id="lhit" role="group" aria-label="Tocca un mese per vederne il valore" hidden></div></div><p class="mut" id="ln" style="font-size:12px;margin-top:6px" hidden></p></section>
+<section class="card" id="lcard"><div class="row"><h2 id="lt"></h2><div class="lg io"><span><i class="sw" style="background:var(--out)"></i>Tuo</span><span><i class="sw" style="background:var(--out);opacity:.45"></i>Cointestato</span></div></div><div class="lw"><svg id="line" width="100%" height="160" role="img" aria-label="Risparmio accumulato mese per mese"></svg><div id="lhit" role="group" aria-label="Tocca un mese per vederne il valore" hidden></div></div><p class="mut" id="ln" style="font-size:12px;margin-top:6px" hidden></p></section>
 <section class="card"><div class="hdt"><h2 aria-label="Uscite per categoria"><span class="lo">Uscite per categoria</span><span class="sh">Categorie</span></h2><div class="mini" id="mini" role="group" aria-label="Importi da mostrare"><button data-md="0"><span>Totale</span></button><button data-md="1"><span>Al mese</span></button></div></div><svg id="donut" width="150" height="150" viewBox="0 0 130 130" role="img" aria-label="Ripartizione delle uscite" style="margin:12px auto 0"></svg><p class="mut" id="mnote" style="font-size:12px;margin-top:8px" hidden></p><div id="leg"></div><button id="lmore" hidden></button></section>
 </main>
 
@@ -157,10 +169,11 @@ dialog{border:0;padding:0;color:var(--ink);background:var(--card)}dialog::backdr
 <section class="card set">
 <div><span>Foglio</span><span class="mut" id="s-foglio"></span></div>
 <div><span>Movimenti letti</span><span class="mut" id="s-n"></span></div>
-<div><span>Operazioni investimenti</span><span class="mut" id="s-inv"></span></div>
-<div id="s-nota" hidden><span>Avvisi sui dati</span><span class="mut" id="s-avv"></span></div>
+<div class="po"><span>Operazioni investimenti</span><span class="mut" id="s-inv"></span></div>
+<div id="s-nota" class="po" hidden><span>Avvisi sui dati</span><span class="mut" id="s-avv"></span></div>
 <div><span>Ultimo aggiornamento</span><span class="mut" id="s-t"></span></div>
-<label><span>Escludi "Giroconto" dai totali</span><input type="checkbox" id="giro"></label>
+<div class="jo"><span>Foglio del cointestato</span><button id="jchg" style="height:44px;margin:-10px 0;border:0;background:none;padding:0;font-weight:600;color:var(--link)">Cambia link</button></div>
+<label class="po"><span>Escludi "Giroconto" dai totali</span><input type="checkbox" id="giro"></label>
 </section>
 </main>
 
@@ -204,19 +217,24 @@ dialog{border:0;padding:0;color:var(--ink);background:var(--card)}dialog::backdr
 <a href="#home"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M19 7V4H5a2 2 0 0 0 0 4h15v12H5a2 2 0 0 1-2-2V6M16 14h.01"/></svg>Spese</a>
 <a href="#andamento"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M3 3v18h18M7 15l4-4 3 3 5-6"/></svg>Andamento</a>
 <a href="#movimenti"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M8 6h13M8 12h13M8 18h13M3 6h.01M3 12h.01M3 18h.01"/></svg>Movimenti</a>
-<a href="#investimenti"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M4 16l5-5 4 4 7-8M15 7h5v5"/></svg>Investimenti</a>
-<a href="#patrimonio"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M3 9l9-5 9 5M5 10v8M10 10v8M14 10v8M19 10v8M3 20h18"/></svg>Patrimonio</a>
+<a class="po" href="#investimenti"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M4 16l5-5 4 4 7-8M15 7h5v5"/></svg>Investimenti</a>
+<a class="po" href="#patrimonio"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M3 9l9-5 9 5M5 10v8M10 10v8M14 10v8M19 10v8M3 20h18"/></svg>Patrimonio</a>
 </nav>
 <dialog id="drawer" aria-label="Menu"><div>
 <div class="dh"><div><h2>Le mie finanze</h2><p class="mut" id="sync"></p></div><button class="dx" data-close="1" aria-label="Chiudi"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>
-<h3 class="ms">Investimenti</h3>
-<a class="di" href="#operazioni"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M7 4v16M3 8l4-4 4 4M17 20V4M13 16l4 4 4-4"/></svg>Operazioni</a>
+<h3 class="ms po">Investimenti</h3>
+<a class="di po" href="#operazioni"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M7 4v16M3 8l4-4 4 4M17 20V4M13 16l4 4 4-4"/></svg>Operazioni</a>
 <h3 class="ms">App</h3>
 <button class="di" id="refresh"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M20 11a8 8 0 0 0-14.5-3.5L4 9M4 4v5h5M4 13a8 8 0 0 0 14.5 3.5L20 15M20 20v-5h-5"/></svg><span id="refreshL">Aggiorna dal foglio</span></button>
 <a class="di" href="#impostazioni"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3M4.9 4.9l2.1 2.1M17 17l2.1 2.1M4.9 19.1L7 17M17 7l2.1-2.1"/></svg>Impostazioni</a>
 <div class="g"></div>
+<button class="di" id="profb" aria-haspopup="dialog" style="border-top:1px solid var(--line);border-radius:0"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 12a4 4 0 1 0 0-8 4 4 0 0 0 0 8M4 21c0-4 3.5-6 8-6s8 2 8 6"/></svg><span class="g">Profilo: <b id="profn">Personale</b></span><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 10l4-4 4 4M8 14l4 4 4-4"/></svg></button>
 <button class="di" id="logout" style="border-top:1px solid var(--line);border-radius:0"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M9 4H5v16h4M15 8l4 4-4 4M19 12H9"/></svg>Esci</button>
 </div></dialog>
+<dialog id="prof" aria-labelledby="proft"><div><div class="gr"></div><h2 id="proft">Scegli il profilo</h2><div class="err" id="perr" role="alert" hidden></div><div id="plist"><button class="pf" data-pr="P"><i style="background:#DBEAFE"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#1D4ED8" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 12a4 4 0 1 0 0-8 4 4 0 0 0 0 8M4 21c0-4 3.5-6 8-6s8 2 8 6"/></svg></i><span class="g"><b>Personale</b><small>Solo il tuo conto</small></span><u aria-hidden="true"></u></button><button class="pf" data-pr="J"><i style="background:#CCFBF1"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#0F766E" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 11a3.5 3.5 0 1 0 0-7 3.5 3.5 0 0 0 0 7M2 20c0-3.5 3-5.5 7-5.5s7 2 7 5.5M16 4.3a3.5 3.5 0 0 1 0 6.4M18.5 15c2.2.8 3.5 2.5 3.5 5"/></svg></i><span class="g"><b>Cointestato</b><small>Solo il conto in comune</small></span><u aria-hidden="true"></u></button><button class="pf" data-pr="I"><i style="background:#FFEDD5"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#9A3412" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 18a6 6 0 1 0 0-12 6 6 0 0 0 0 12M15 18a6 6 0 1 0 0-12 6 6 0 0 0 0 12"/></svg></i><span class="g"><b>Insieme</b><small>Solo le spese dei due conti</small></span><u aria-hidden="true"></u></button></div>
+<div id="pform" hidden><p class="mut">Apri il foglio del conto cointestato su Google Sheets, copia il link e incollalo qui. Resta salvato solo su questo dispositivo.</p>
+<input id="jurl" type="url" inputmode="url" autocomplete="off" placeholder="https://docs.google.com/spreadsheets/d/…" aria-label="Link del foglio del conto cointestato">
+<div class="cf"><button class="btn sec" id="jno">Annulla</button><button class="btn" id="jok" style="background:var(--link)">Collega</button></div></div></div></dialog>
 <dialog id="cal" aria-label="Periodo personalizzato"><h2>Periodo personalizzato</h2>
 <div class="cf"><button class="fd" id="fA"><small>Inizio</small><b></b></button><button class="fd" id="fB"><small>Fine</small><b></b></button></div>
 <div class="row" style="margin-top:14px"><button class="icb" data-cm="-1" aria-label="Mese precedente">‹</button><b id="calm"></b><button class="icb" data-cm="1" aria-label="Mese successivo">›</button></div>
@@ -230,7 +248,6 @@ dialog{border:0;padding:0;color:var(--ink);background:var(--card)}dialog::backdr
 {
 /* ---- Configurazione ---- */
 const CLIENT_ID='174501462117-nml2b7i0dfd4pp0umbqsscg7c7qhtimu.apps.googleusercontent.com';
-const SHEET_ID='1dMVHATJ8WPaQqZLigQXEyg1jcsgTuebpfaLZIR06alk';
 const TAB='Movimenti';
 const SCOPE='https://www.googleapis.com/auth/spreadsheets.readonly';
 
@@ -251,7 +268,16 @@ let exGiro=store(localStorage,'exGiro')==='1',conInv=store(localStorage,'conInv'
 let client=null;
 function getToken(){const t=store(sessionStorage,'tok'),e=+store(sessionStorage,'exp');return t&&Date.now()<e?t:null;}
 function setToken(t,s){store(sessionStorage,'tok',t);store(sessionStorage,'exp',t?String(Date.now()+(s-60)*1000):null);}
-function showLogin(msg){$('drawer').close();$('shell').hidden=true;$('login').hidden=false;$('signin').disabled=false;$('signin').textContent='Accedi con Google';$('lerr').hidden=!msg;$('lerr').textContent=msg||'';}
+/* Ogni persona collega il proprio foglio: il link sta solo sul dispositivo, mai nel codice. PID = foglio personale in uso. */
+let PID=store(localStorage,'pSheet'),pNew=null;
+const sheetId=t=>(t.trim().match(/\/d\/([\w-]{20,})/)||t.trim().match(/^([\w-]{20,})$/)||[])[1],LBAD='Il link non sembra quello di un foglio Google. Copialo dalla barra degli indirizzi o da "Condividi".';
+const LTXT=$('ltxt').textContent;
+function showLink(msg){showLogin(msg);$('ltxt').textContent='Apri il tuo foglio su Google Sheets, copia il link e incollalo qui. Lo fai una volta sola: resta salvato su questo dispositivo.';$('lform').hidden=false;$('signin').hidden=true;$('pchg').hidden=!PID;$('pchg').textContent='Annulla';$('pok').disabled=false;$('pok').textContent='Collega il foglio';}
+$('pchg').onclick=()=>{if($('lform').hidden)showLink();else showLogin();};
+$('pok').onclick=()=>{const id=sheetId($('purl').value);if(!id)return showLink(LBAD);if(id===jId())return showLink('Questo è il foglio del conto cointestato: serve il tuo foglio personale.');
+ pNew=id;if(!getToken())return showLogin('Ora accedi con Google per aprire il foglio.');$('pok').disabled=true;$('pok').textContent='Carico i movimenti…';load();};
+$('purl').onkeydown=e=>{if(e.key==='Enter'&&!$('pok').disabled){e.preventDefault();$('pok').click();}};
+function showLogin(msg){$('ltxt').textContent=LTXT;$('lform').hidden=true;$('signin').hidden=false;$('pchg').hidden=!PID&&!pNew;$('pchg').textContent='Cambia foglio';$('drawer').close();$('prof').close();$('shell').hidden=true;$('login').hidden=false;$('signin').disabled=false;$('signin').textContent='Accedi con Google';$('lerr').hidden=!msg;$('lerr').textContent=msg||'';}
 $('signin').onclick=()=>{
  if(!window.google?.accounts?.oauth2){showLogin('Il servizio di accesso di Google non è ancora pronto. Controlla la connessione e riprova.');return;}
  client??=google.accounts.oauth2.initTokenClient({client_id:CLIENT_ID,scope:SCOPE,prompt:'',
@@ -262,18 +288,18 @@ $('signin').onclick=()=>{
   error_callback:e=>showLogin(e.type==='popup_closed'?'Hai chiuso la finestra di Google prima di finire.':'Non riesco ad aprire la finestra di Google. Controlla che i popup non siano bloccati.')});
  client.requestAccessToken();
 };
-$('logout').onclick=()=>{$('drawer').close();setToken(null);ALL=[];INV=null;$('mlist').innerHTML='';showLogin();};
+$('logout').onclick=()=>{$('drawer').close();setToken(null);ALL=[];INV=null;SJ=null;SP=null;prof='P';showProf();$('mlist').innerHTML='';showLogin();};
 
 /* ---- Lettura del foglio ---- */
-async function api(path){
+async function api(path,id=PID){
  let r;
- try{r=await fetch('https://sheets.googleapis.com/v4/spreadsheets/'+SHEET_ID+path,{headers:{Authorization:'Bearer '+getToken()}});}
+ try{r=await fetch('https://sheets.googleapis.com/v4/spreadsheets/'+id+path,{headers:{Authorization:'Bearer '+getToken()}});}
  catch{throw Error('Nessuna connessione. Riprova tra poco.');}
  if(r.ok)return r.json();
  const m=(await r.json().catch(()=>({}))).error?.message||'';
  if(r.status===401){setToken(null);throw Error('Accesso scaduto: accedi di nuovo.');}
  if(r.status===403&&/has not been used|disabled/i.test(m))throw Error('Google Sheets API non è attiva nel progetto Google Cloud. Attivala e riprova tra qualche minuto.');
- if(r.status===403)throw Error('Questo account Google non ha accesso al foglio.');
+ if(r.status===403)throw Error('Questo account Google non ha accesso al foglio. Controlla il link e l\'account.');
  if(r.status===404)throw Error('Foglio non trovato: controlla l\'ID.');
  throw Error('Errore di Google ('+r.status+'). '+m);
 }
@@ -308,7 +334,57 @@ function parse(v){
  if(out.reduce((a,r)=>a+r.u,0)<0)out.forEach(r=>r.u=-r.u);
  return out.sort((a,b)=>a.d<b.d?1:a.d>b.d?-1:0);
 }
+const mkMonths=rows=>{const l=[];let [y,m]=rows.at(-1).m.split('-').map(Number);const end=rows[0].m;
+ for(;;){const k=y+'-'+String(m).padStart(2,'0');l.push(k);if(k>=end)return l;if(++m>12){m=1;y++;}}};
+/* ---- Profili ----
+   SP e SJ = fogli letti (personale e cointestato). Il link del cointestato sta solo sul dispositivo, mai nel codice.
+   Insieme = solo spese: quelle del personale senza Investimenti e senza il giroconto, piu' quelle del cointestato per intero. */
+let prof='P',SP=null,SJ=null,want='J';
+const PN={P:'Personale',J:'Cointestato',I:'Insieme'},jId=()=>store(localStorage,'jSheet'),isGiro=c=>/^girocont[oi]\b/.test(norm(c));
+function showProf(){$('shell').dataset.prof=prof;$('profn').textContent=PN[prof];}
+function together(){const f=(rows,j)=>rows.filter(r=>r.u&&!isInv(r.c)&&(j||!isGiro(r.c))).map(r=>({...r,e:0,j}));return [...f(SP.rows,false),...f(SJ.rows,true)].sort((a,b)=>a.d<b.d?1:a.d>b.d?-1:0);}
+function applyProf(keep=months[mi]){
+ const S=prof==='J'?SJ:SP;ALL=S.rows;bad=S.bad;tab=S.tab;title=S.title;
+ if(prof==='I'){ALL=together();bad=SP.bad+SJ.bad;title='Personale e cointestato';tab='solo spese';}
+ months=prof==='P'?SP.months:mkMonths(ALL);mi=months.includes(keep)?months.indexOf(keep):months.length-1;
+ only=null;aSel=null;lAll=false;shown=100;flt='Tutti';$('q').value='';cOpen.home=cOpen.andamento=null;showProf();
+}
+async function loadJ(id){
+ const o=[tab,bad];
+ try{
+  const meta=await api('?fields=properties.title,sheets.properties.title',id),tabs=meta.sheets.map(s=>s.properties.title);
+  tab=tabs.find(t=>norm(t)===norm(TAB))||tabs[0];const tb=tab;
+  const v=(await api('/values/'+encodeURIComponent("'"+tb.replace(/'/g,"''")+"'")+'?valueRenderOption=UNFORMATTED_VALUE&dateTimeRenderOption=SERIAL_NUMBER',id)).values||[];
+  tab=tb;const rows=parse(v);if(!rows.length)throw Error('Il foglio del cointestato non contiene movimenti leggibili.');
+  return {rows,months:mkMonths(rows),bad,tab:tb,title:meta.properties.title};
+ }finally{[tab,bad]=o;}
+}
+function openProf(){$('drawer').close();$('proft').textContent='Scegli il profilo';$('perr').hidden=true;$('plist').hidden=false;$('pform').hidden=true;
+ document.querySelectorAll('[data-pr]').forEach(b=>{const on=b.dataset.pr===prof;b.disabled=false;b.setAttribute('aria-pressed',on);b.querySelector('u').textContent=on?'✓':'';});if(!$('prof').open)$('prof').showModal();}
+function askLink(p,err){openProf();want=p;$('proft').textContent='Collega il conto cointestato';$('plist').hidden=true;$('pform').hidden=false;$('perr').hidden=!err;$('perr').textContent=err||'';$('jurl').value='';$('jok').disabled=false;$('jok').textContent='Collega';}
+function enter(p){const keep=months[mi];prof=p;applyProf(keep);$('prof').close();if(p!=='P'&&!['home','andamento','movimenti','impostazioni'].includes(location.hash.slice(1)))history.replaceState(null,'','#home');route();}
+async function choose(p){
+ if(p===prof){$('prof').close();return;}
+ if(p!=='P'&&!SJ){
+  if(!jId()){askLink(p);return;}
+  const B=[...document.querySelectorAll('[data-pr]')];B.forEach(b=>b.disabled=true);$('proft').textContent='Carico il conto cointestato…';
+  try{SJ=await loadJ(jId());}catch(e){if(!getToken())showLogin(e.message);else if($('prof').open)askLink(p,e.message);return;}
+  if(!$('prof').open)return;
+ }
+ if(p==='I'&&!together().length){openProf();$('perr').hidden=false;$('perr').textContent='Nei due fogli non ci sono spese da mostrare.';return;}
+ enter(p);
+}
+async function link(){
+ const t=$('jurl').value.trim(),id=sheetId(t),err=m=>{$('perr').hidden=false;$('perr').textContent=m;$('jok').disabled=false;$('jok').textContent='Collega';};
+ if(!id)return err(LBAD);
+ if(id===PID)return err('Questo è il tuo foglio personale: serve quello del conto cointestato.');
+ $('perr').hidden=true;$('jok').disabled=true;$('jok').textContent='Collego…';
+ try{const S=await loadJ(id);if(!$('prof').open)return;SJ=S;store(localStorage,'jSheet',id);}catch(e){if(!getToken())showLogin(e.message);else err(e.message);return;}
+ enter(want);
+}
 async function load(){
+ if(!PID&&!pNew){showLink();return;}
+ const old=PID;if(pNew)PID=pNew;
  const b=[$('signin'),$('refresh')];b.forEach(x=>x.disabled=true);$('signin').textContent='Carico i movimenti…';$('refreshL').textContent='Aggiorno…';
  try{
   const meta=await api('?fields=properties.title,sheets.properties.title');
@@ -317,13 +393,14 @@ async function load(){
   const range=encodeURIComponent("'"+tab.replace(/'/g,"''")+"'");
   const v=(await api('/values/'+range+'?valueRenderOption=UNFORMATTED_VALUE&dateTimeRenderOption=SERIAL_NUMBER')).values||[];
   const rows=parse(v);if(!rows.length)throw Error('Il foglio non contiene movimenti leggibili.');
-  const keep=months[mi];ALL=rows;months=[];
-  let [y,m]=rows.at(-1).m.split('-').map(Number);const end=rows[0].m;
-  for(;;){const k=y+'-'+String(m).padStart(2,'0');months.push(k);if(k>=end)break;if(++m>12){m=1;y++;}}
+  const keep=months[mi];ALL=rows;months=mkMonths(rows);
   mi=months.includes(keep)?months.indexOf(keep):months.length-1;updated=new Date();$('sync').textContent='Aggiornato alle '+updated.toLocaleTimeString('it-IT',{hour:'2-digit',minute:'2-digit'});
   INV=await loadInv(tabs);
+  SP={rows,months,bad,tab,title};SJ=null;
+  if(prof!=='P')try{SJ=await loadJ(jId());applyProf(keep);}catch(e){if(!getToken())throw e;prof='P';applyProf(keep);askLink('J',e.message);}
+  if(pNew){store(localStorage,'pSheet',PID);pNew=null;$('purl').value='';}
   $('login').hidden=true;$('shell').hidden=false;route();
- }catch(e){showLogin(e.message);}
+ }catch(e){if(pNew&&getToken()){PID=old;pNew=null;showLink(e.message);}else{if(pNew)PID=old;showLogin(e.message);}}
  finally{$('signin').disabled=false;$('signin').textContent='Accedi con Google';$('refresh').disabled=false;$('refreshL').textContent='Aggiorna dal foglio';}
 }
 $('refresh').onclick=async()=>{if(getToken())await load();else showLogin('Accesso scaduto: accedi di nuovo.');$('drawer').close();};
@@ -435,7 +512,7 @@ function calcInv(I,sel,per,cu){
 }
 
 /* ---- Calcoli ---- */
-const counted=()=>ALL.filter(r=>(conInv||!isInv(r.c))&&!(exGiro&&norm(r.c)==='giroconto'));
+const counted=()=>prof!=='P'?ALL:ALL.filter(r=>(conInv||!isInv(r.c))&&!(exGiro&&norm(r.c)==='giroconto'));
 const inP=p=>counted().filter(r=>r.d.startsWith(p));
 const sum=rs=>rs.reduce((a,r)=>({e:a.e+r.e,u:a.u+r.u}),{e:0,u:0});
 function cats(rs){const o={};rs.forEach(r=>{if(r.u)o[r.c]=(o[r.c]||0)+r.u;});return Object.entries(o).filter(x=>x[1]>0.004).sort((a,b)=>b[1]-a[1]);}
@@ -461,8 +538,27 @@ function subRows(c,tot,rs,color,o){
 }
 /* Una categoria aperta per pagina: resta aperta anche cambiando mese o anno, per confrontare i periodi. */
 const cOpen={home:null,andamento:null};
+/* Insieme: tinta piena = tuo conto, tinta chiara = cointestato. */
+const bar2=(n,rs,w,c)=>{let a=0,t=0;for(const r of rs)if(r.c===n){t+=r.u;if(!r.j)a+=r.u;}const q=t>0?Math.max(0,Math.min(1,a/t)):0;return `<span class="trk two2"><i style="width:${w*q}%;background:${c}"></i><i style="width:${w*(1-q)}%;background:${c}"></i></span>`;};
+const split=rs=>rs.reduce((a,r)=>{a[r.j?'j':'p']+=r.u;return a;},{p:0,j:0});
+function insCard(el,rs,lab,f,pre,avg){
+ const t=split(rs),g=SP.rows.reduce((a,r)=>a+(isGiro(r.c)&&r.d.startsWith(pre)?r.u:0),0),n=[g>.5?'Non conta il tuo giroconto verso il cointestato ('+eur0(g)+').':'',avg||''].filter(Boolean).join(' ');
+ $(el).innerHTML=`<p class="mut">${lab}</p><p class="big">${f(t.p+t.j)}</p><div class="two"><div class="ti o">Dal tuo conto<b>${f(t.p)}</b></div><div class="ti o" style="background:#FFEDD5;color:#7C2D12">Dal cointestato<b>${f(t.j)}</b></div></div>${n?`<p class="mut" style="font-size:12px;margin-top:12px">${n}</p>`:''}`;
+}
+/* Colonne a due strati. L: [{n etichetta, t {p,j} o null}], on = colonna in evidenza, sel = colonna toccata (mostra la cifra intera). */
+function stack(el,L,H,on,sel=-1){
+ const W=$(el).clientWidth||326,n=L.length,sl=W/n,w=Math.min(30,sl*.66),vert=L[0].n.length>3&&sl<29,lb=H===172?167:152,bt=vert?116:lb-17,V=L.map(x=>x.t?Math.max(0,x.t.p)+Math.max(0,x.t.j):0),mx=Math.max(1,...V),h=bt-22,hi=sel>=0?sel:on,x=i=>(i+.5)*sl;
+ const k=q=>sl>=48?grp(String(Math.round(q))):q<999.5?String(Math.round(q)):(q/1000).toFixed(q<9950?1:0).replace('.',',')+'k',F=V.indexOf(mx),E=V.length-1;
+ $(el).innerHTML=`<line x1="0" y1="${bt}" x2="${W}" y2="${bt}" stroke="#E5E7EB"/>`+L.map((q,i)=>{const X=x(i),a=q.t?Math.max(0,q.t.p)/mx*h:0,b=q.t?Math.max(0,q.t.j)/mx*h:0,y=bt-a-b,s=i===sel,tx=s?eur0(V[i]):k(V[i]),hw=tx.length*3.3,show=q.t&&(s||(sel<0||Math.abs(i-sel)*sl>38)&&(sl>=22||i===F||i===E));
+ return `<g opacity="${hi<0||i===hi?1:.55}"><rect x="${X-w/2}" y="${bt-a}" width="${w}" height="${a}" rx="2" fill="#EA580C"/><rect x="${X-w/2}" y="${y}" width="${w}" height="${Math.max(0,b-(a>0&&b>1?1:0))}" rx="2" fill="#EA580C" opacity=".45"/></g>`+(show?`<text x="${s?Math.max(hw,Math.min(W-hw,X)):X}" y="${y-7}" text-anchor="middle" font-size="${s?12:10}" font-weight="${s?600:500}" fill="#111827">${tx}</text>`:'')+(vert?`<text transform="translate(${X+4},${H-4}) rotate(-90)" font-size="11" fill="#4B5563">${q.n}</text>`:`<text x="${X}" y="${lb}" text-anchor="middle" font-size="11" fill="${i===hi?'#111827':'#4B5563'}" font-weight="${i===hi?600:400}">${q.n}</text>`);}).join('');
+ return V;
+}
+function insYear(y){
+ const V=stack('line',[...'GFMAMGLASOND'].map((c,i)=>{const k=y+'-'+String(i+1).padStart(2,'0');return {n:c,t:months.includes(k)?split(inP(k)):null};}),160,-1,aSel?.startsWith(y)?+aSel.slice(5)-1:-1),H=$('lhit');
+ H.style.left='0';H.style.width='100%';H.innerHTML=MN.map((n,i)=>{const k=y+'-'+String(i+1).padStart(2,'0');return months.includes(k)?`<button data-am="${k}" aria-pressed="${k===aSel}" aria-label="${n}: ${eur0(V[i])}"></button>`:'<button disabled aria-hidden="true"></button>';}).join('');
+}
 const catRows=(cs,rs,pg,top,o={})=>{const col=pg==='andamento',A=o.avg&&(n=>o.avg[n]?.v||0),sh=top?cs.slice(0,top):cs,mx=cs.length?(A?Math.max(...sh.map(([n,v])=>Math.max(v,A(n)))):cs[0][1]):1,t=cs.reduce((a,c)=>a+c[1],0);
- return cs.length?sh.map(([n,v],i)=>{const on=cOpen[pg]===n,c=col?colOf(n,i):isInv(n)?'#6D28D9':'#EA580C',bar=`<span class="trk"><i style="width:${v/mx*100}%;background:${c}"></i></span>`;return `<button class="cat" data-c="${esc(n)}" aria-expanded="${on}"><span class="row"><span>${col?`<i class="sw" style="background:${c}"></i> `:''}${esc(n)}</span><b>${eur(v)}${col&&!A?` <span class="mut">${Math.round(v/t*100)}%</span>`:''}</b><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg></span>${A?tick(v,A(n),mx,bar)+cmp(v,A(n)):bar}</button>${on?subRows(n,v,rs,c,o):''}`;}).join(''):'<p class="empty">Nessuna uscita in questo periodo</p>';};
+ return cs.length?sh.map(([n,v],i)=>{const on=cOpen[pg]===n,c=col?colOf(n,i):isInv(n)?'#6D28D9':'#EA580C',bar=prof==='I'?bar2(n,rs,v/mx*100,c):`<span class="trk"><i style="width:${v/mx*100}%;background:${c}"></i></span>`;return `<button class="cat" data-c="${esc(n)}" aria-expanded="${on}"><span class="row"><span>${col?`<i class="sw" style="background:${c}"></i> `:''}${esc(n)}</span><b>${eur(v)}${col&&!A?` <span class="mut">${Math.round(v/t*100)}%</span>`:''}</b><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg></span>${A?tick(v,A(n),mx,bar)+cmp(v,A(n)):bar}</button>${on?subRows(n,v,rs,c,o):''}`;}).join(''):'<p class="empty">Nessuna uscita in questo periodo</p>';};
 
 /* ---- Schermate ---- */
 function home(){
@@ -471,9 +567,11 @@ function home(){
  $('warn').hidden=!bad;$('warn').textContent=bad===1?'1 riga del foglio non è stata letta: controlla data e importi.':bad+' righe del foglio non sono state lette: controlla date e importi.';
  $('saldo').textContent=(s<-0.004?'− ':'+ ')+eur(s);$('ent').textContent=eur(t.e);$('usc').textContent=eur(t.u);
  document.querySelector('[data-m="-1"]').disabled=mi===0;document.querySelector('[data-m="1"]').disabled=mi===months.length-1;
- $('cats').innerHTML=catRows(cats(rs),rs,'home',5);bars();
+ $('cats').innerHTML=catRows(cats(rs),rs,'home',5);if(prof==='I')insCard('hx',rs,'Speso nel mese',eur,months[mi]);bars();
 }
 function bars(){
+ $('bars').setAttribute('aria-label',prof==='I'?'Spese degli ultimi sei mesi, divise tra il tuo conto e il cointestato':'Entrate, uscite e differenza degli ultimi sei mesi');
+ if(prof==='I'){const ks=months.slice(Math.max(0,mi-5),mi+1);stack('bars',ks.map(k=>({n:MN[+k.slice(5)-1].slice(0,3),t:split(inP(k))})),172,ks.length-1);return;}
  const ks=months.slice(Math.max(0,mi-5),mi+1),d=ks.map(k=>sum(inP(k))),W=$('bars').clientWidth||326,g=W/ks.length,mx=Math.max(1,...d.flatMap(x=>[x.e,x.u]));
  $('bars').innerHTML=`<line x1="0" y1="150" x2="${W}" y2="150" stroke="#E5E7EB"/>`+ks.map((k,i)=>{const x=i*g+g/2,a=Math.max(0,d[i].e/mx*125),b=Math.max(0,d[i].u/mx*125),on=k===months[mi],z=Math.round(d[i].e-d[i].u);
  return `<g opacity="${on?1:.55}"><rect x="${x-15}" y="${150-a}" width="14" height="${a}" rx="3" fill="#2563EB"/><rect x="${x+1}" y="${150-b}" width="14" height="${b}" rx="3" fill="#EA580C"/></g><text x="${x}" y="${150-Math.max(a,b)-10}" text-anchor="middle" font-size="10" font-weight="500" fill="#000">${(z<0?'−':z>0?'+':'')+grp(String(Math.abs(z)))}</text><text x="${x}" y="167" text-anchor="middle" font-size="11" fill="${on?'#111827':'#4B5563'}" font-weight="${on?600:400}">${MN[+k.slice(5)-1].slice(0,3)}</text>`;}).join('');
@@ -481,7 +579,7 @@ function bars(){
 /* Filtro preciso (categoria e periodo) quando si arriva da una categoria. Si toglie con la x. */
 let only=null;
 function list(){
- $('chips').innerHTML=['Tutti','Entrate','Uscite'].map(c=>`<button class="chip" aria-pressed="${c===flt}" data-f="${c}">${c}</button>`).join('')+(only?`<button class="chip" data-x="1" aria-pressed="true" aria-label="Togli il filtro ${esc(only.c+', '+only.t)}" style="height:auto;min-height:40px">${esc(only.c+' · '+only.t)} ✕</button>`:'');
+ $('chips').hidden=prof==='I'&&!only;$('chips').innerHTML=(prof==='I'?[]:['Tutti','Entrate','Uscite']).map(c=>`<button class="chip" aria-pressed="${c===flt}" data-f="${c}">${c}</button>`).join('')+(only?`<button class="chip" data-x="1" aria-pressed="true" aria-label="Togli il filtro ${esc(only.c+', '+only.t)}" style="height:auto;min-height:40px">${esc(only.c+' · '+only.t)} ✕</button>`:'');
  const q=norm($('q').value),rs=ALL.filter(r=>(!only||r.c===only.c&&r.u&&r.d.startsWith(only.p))&&(flt==='Tutti'||(flt==='Entrate'?r.e-r.u>0:r.e-r.u<0))&&(!q||norm(r.s+' '+r.c+' '+r.k).includes(q)));
  $('more').hidden=rs.length<=shown;
  if(!rs.length){$('mlist').innerHTML='<p class="empty">Nessun movimento trovato</p>';return;}
@@ -489,7 +587,7 @@ function list(){
  for(const r of rs.slice(0,shown)){
   if(r.d!==last){h+=(last?'</div>':'')+`<p class="day">${new Date(r.d+'T12:00').toLocaleDateString('it-IT',{weekday:'long',day:'numeric',month:'long',year:'numeric'})}</p><div class="list">`;last=r.d;}
   const a=r.e-r.u,i=a>=0;
-  h+=`<div class="mv"><div class="av" style="background:${i?'#EFF6FF':'#FFF7ED'};color:${i?'#1D4ED8':'#C2410C'}">${esc([...r.s][0].toUpperCase())}</div><div class="d"><b>${esc(r.s)}</b><span>${esc(r.c)}${r.k&&r.k!==r.c?' · '+esc(r.k):''}</span></div><span class="amt" style="color:${i?'#1E40AF':'#9A3412'}">${i?'+ ':'− '}${eur(a)}</span></div>`;
+  h+=`<div class="mv"><div class="av" style="background:${i?'#EFF6FF':'#FFF7ED'};color:${i?'#1D4ED8':'#C2410C'}">${esc([...r.s][0].toUpperCase())}</div><div class="d"><b>${esc(r.s)}</b><span>${esc(r.c)}${r.k&&r.k!==r.c?' · '+esc(r.k):''}${prof==='I'?' · '+(r.j?'Cointestato':'Personale'):''}</span></div><span class="amt" style="color:${i?'#1E40AF':'#9A3412'}">${i?'+ ':'− '}${eur(a)}</span></div>`;
  }
  $('mlist').innerHTML=h+'</div>';
 }
@@ -502,7 +600,12 @@ function andamento(){
  document.querySelector('[data-a="-1"]').disabled=an?y===months[0].slice(0,4):mi===0;
  document.querySelector('[data-a="1"]').disabled=an?y===months.at(-1).slice(0,4):mi===months.length-1;
  $('ae').textContent=eur0(t.e);$('au').textContent=eur0(t.u);$('ar').textContent=(s>=0?'+ ':'')+eur0(s);$('al').textContent=mx?'Risparmio totale':an?"Risparmio dell'anno":'Risparmio del mese';$('ap').textContent=t.e>0?Math.round(s/t.e*100)+'% delle entrate':'';
- $('lcard').hidden=!an&&!mx;$('ln').hidden=true;$('lhit').hidden=!an;$('lt').textContent=mx?'Risparmio anno per anno':"Risparmio accumulato nell'anno";$('line').setAttribute('aria-label',mx?'Risparmio di ogni anno':'Risparmio accumulato mese per mese');if(an)line(y);if(mx)ybars();
+ $('lcard').hidden=!an&&!mx;$('ln').hidden=true;$('lhit').hidden=!an;$('lt').textContent=mx?'Risparmio anno per anno':"Risparmio accumulato nell'anno";$('line').setAttribute('aria-label',mx?'Risparmio di ogni anno':'Risparmio accumulato mese per mese');if(prof==='I'){
+  const a=mx?months[0]:y+'-01',z=mx?months.at(-1):y+'-12',pv=mAdd(mNow(),-1),M=an||mx?meanOf(a,z<pv?z:pv):{n:0};
+  insCard('ax',rs,mx?'Speso in totale':an?"Speso nell'anno":'Speso nel mese',eur0,mx?'':an?y:k,M.n?'In media '+eur0(sum(M.rs).u/M.n)+' al mese, sui mesi conclusi.':'');
+  $('lt').textContent=mx?'Spese per anno':'Spese per mese';$('line').setAttribute('aria-label',(mx?'Spese di ogni anno':'Spese di ogni mese')+', divise tra il tuo conto e il cointestato');
+  if(an)insYear(y);if(mx){const l=[];for(let q=+y0;q<=+months.at(-1).slice(0,4);q++)l.push({n:String(q),t:split(inP(String(q)))});stack('line',l,160,-1);}
+ }else{if(an)line(y);if(mx)ybars();}
  $('mini').hidden=!an&&!mx;document.querySelectorAll('[data-md]').forEach(b=>b.setAttribute('aria-pressed',(b.dataset.md==='1')===medOn));
  if((an||mx)&&medOn){ /* media al mese: sempre e solo mesi conclusi */
   const a=mx?months[0]:y+'-01',z=mx?months.at(-1):y+'-12',prev=mAdd(mNow(),-1);M=meanOf(a,z<prev?z:prev);
@@ -704,7 +807,7 @@ $('calok').onclick=()=>{iCu={a:K.a,b:K.b};iPer='custom';iAt=null;$('cal').close(
 
 /* ---- Eventi ---- */
 const V={home,movimenti:list,andamento,investimenti,operazioni,patrimonio,impostazioni};
-const cur=()=>{const h=location.hash.slice(1);return Object.hasOwn(V,h)?h:'home';};
+const cur=()=>{const h=location.hash.slice(1);return Object.hasOwn(V,h)&&(prof==='P'||!['investimenti','operazioni','patrimonio'].includes(h))?h:'home';};
 function draw(){document.querySelectorAll('[data-i]').forEach(b=>b.setAttribute('aria-pressed',(b.dataset.i==='1')===conInv));if(ALL.length)V[cur()]();}
 function route(){if(!ALL.length)return;const c=cur();for(const k in V)$('v-'+k).hidden=k!==c;document.querySelectorAll('nav a').forEach(a=>a.setAttribute('aria-current',a.getAttribute('href')==='#'+(c==='operazioni'?'investimenti':c)?'page':'false'));draw();scrollTo(0,0);}
 addEventListener('hashchange',route);
@@ -716,6 +819,11 @@ document.addEventListener('click',e=>{
  if(!e.target.closest('.dd')&&!$('ddp').hidden)ddClose();
  const b=e.target.closest('button');if(!b)return;const d=b.dataset;
  if(d.menu)$('drawer').showModal();
+ else if(b.id==='profb')openProf();
+ else if(d.pr)choose(d.pr);
+ else if(b.id==='jno'){if(SJ)$('prof').close();else openProf();}
+ else if(b.id==='jok')link();
+ else if(b.id==='jchg')askLink(prof);
  else if(d.close)b.closest('dialog').close();
  else if(b.id==='ddb'){if($('ddp').hidden){$('ddp').hidden=false;b.setAttribute('aria-expanded','true');}else ddClose();}
  else if(d.ok){oKind=d.ok;oShown=100;operazioni();}
@@ -731,7 +839,7 @@ document.addEventListener('click',e=>{
  else if(d.d){const x=+d.d;if(K.f==='a'){K.a=x;if(K.b&&K.b<=x)K.b=null;K.f='b';}else if(K.a&&x<=K.a){K.a=x;K.b=null;}else{K.b=x;if(!K.a)K.f='a';}calendar();}
  else if(d.m){mi+=+d.m;home();}
  else if(d.p){period=d.p;lAll=false;aSel=null;andamento();}
- else if(d.am){aSel=aSel===d.am?null:d.am;line(d.am.slice(0,4));$('lhit').querySelector(`[data-am="${d.am}"]`)?.focus({preventScroll:true});}
+ else if(d.am){aSel=aSel===d.am?null:d.am;(prof==='I'?insYear:line)(d.am.slice(0,4));$('lhit').querySelector(`[data-am="${d.am}"]`)?.focus({preventScroll:true});}
  else if(d.pm){pMax=d.pm==='1';pSel=null;patrimonio();}
  else if(d.py){pY+=+d.py;pSel=null;patrimonio();}
  else if(d.ps){pSel=pSel===+d.ps?null:+d.ps;patrimonio();$('pcols').querySelector(`[data-ps="${d.ps}"]`)?.focus({preventScroll:true});}
@@ -749,6 +857,7 @@ document.addEventListener('click',e=>{
  else if(d.c){const p=cur();cOpen[p]=cOpen[p]===d.c?null:d.c;V[p]();$(p==='home'?'cats':'leg').querySelector(`[data-c="${CSS.escape(d.c)}"]`)?.focus({preventScroll:true});}
 });
 $('q').oninput=()=>{shown=100;list();};
+$('jurl').onkeydown=e=>{if(e.key==='Enter'){e.preventDefault();if(!$('jok').disabled)link();}};
 $('more').onclick=()=>{shown+=100;list();};
 $('giro').onchange=e=>{exGiro=e.target.checked;store(localStorage,'exGiro',exGiro?'1':'0');};
 if(getToken())load();
